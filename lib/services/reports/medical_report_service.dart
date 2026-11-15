@@ -117,20 +117,26 @@ class MedicalReportService {
       throw Exception('Report upload failed: $error');
     }
   }
-  Future<List<Map<String, dynamic>>> fetchReports() async {
+ Future<List<Map<String, dynamic>>> fetchReports() async {
   final user = _supabase.auth.currentUser;
 
   if (user == null) {
     throw Exception('Please log in to view your reports.');
   }
 
+  print('Logged-in user ID: ${user.id}');
+
   final response = await _supabase
       .from('medical_reports')
       .select(
-        'id, report_title, file_name, storage_path, '
+        'id, user_id, report_title, file_name, storage_path, '
         'mime_type, file_size, report_date, notes, uploaded_at',
       )
+      .eq('user_id', user.id)
       .order('uploaded_at', ascending: false);
+
+  print('Reports retrieved: ${response.length}');
+  print('Retrieved reports: $response');
 
   return List<Map<String, dynamic>>.from(response);
 }

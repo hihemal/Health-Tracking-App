@@ -34,9 +34,16 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F8FA),
       appBar: AppBar(
-        title: const Text('Medical Reports'),
-        backgroundColor: Colors.white,
-      ),
+  title: const Text('Medical Reports'),
+  backgroundColor: Colors.white,
+  actions: [
+    IconButton(
+      tooltip: 'Refresh reports',
+      icon: const Icon(Icons.refresh),
+      onPressed: _refreshReports,
+    ),
+  ],
+),
 
       body: FutureBuilder<List<Map<String, dynamic>>>(
         future: _reportsFuture,
