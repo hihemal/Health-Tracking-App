@@ -1,4 +1,4 @@
-
+import '../reports/report_upload_screen.dart';
 import '../analytics/health_analytics_screen.dart';
 import '../tracking/health_records_screen.dart';
 import 'package:flutter/material.dart';
@@ -242,17 +242,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
 
       // Upload Report Button
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Report upload feature coming soon!'),
-            ),
-          );
-        },
-        icon: const Icon(Icons.upload_file),
-        label: const Text('Upload Report'),
+floatingActionButton: FloatingActionButton.extended(
+  onPressed: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const ReportUploadScreen(),
       ),
+    );
+  },
+  icon: const Icon(Icons.upload_file),
+  label: const Text('Upload Report'),
+),
 
       // Bottom Navigation Bar (currently visual only)
       
