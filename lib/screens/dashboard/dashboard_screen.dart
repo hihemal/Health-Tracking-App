@@ -1,3 +1,4 @@
+import '../reports/report_history_screen.dart';
 import '../reports/report_upload_screen.dart';
 import '../analytics/health_analytics_screen.dart';
 import '../tracking/health_records_screen.dart';
@@ -262,13 +263,13 @@ bottomNavigationBar: NavigationBar(
   selectedIndex: 0,
   onDestinationSelected: (index) {
     if (index == 1) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Reports feature coming soon!'),
-        ),
-      );
-    }
-
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => const ReportHistoryScreen(),
+    ),
+  );
+}
     if (index == 2) {
       Navigator.push(
         context,
