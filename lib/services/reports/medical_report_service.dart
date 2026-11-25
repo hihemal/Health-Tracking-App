@@ -7,6 +7,8 @@ class MedicalReportService {
 
   static const String _bucketName = 'medical-reports';
   static const int _maxFileSize = 10 * 1024 * 1024; // 10 MB
+  static const int _signedUrlExpirySeconds = 300; // 5 minutes
+
 
   // Determine MIME type from the file extension.
   String _getMimeType(String extension) {
@@ -124,7 +126,7 @@ class MedicalReportService {
     throw Exception('Please log in to view your reports.');
   }
 
-  print('Logged-in user ID: ${user.id}');
+ 
 
   final response = await _supabase
       .from('medical_reports')
@@ -135,9 +137,36 @@ class MedicalReportService {
       .eq('user_id', user.id)
       .order('uploaded_at', ascending: false);
 
-  print('Reports retrieved: ${response.length}');
-  print('Retrieved reports: $response');
+ 
 
   return List<Map<String, dynamic>>.from(response);
+}
+// Generate a temporary URL for viewing a private report.
+Future<String> createReportSignedUrl({
+  required String storagePath,
+}) async {
+  final user = _supabase.auth.currentUser;
+
+  if (user == null) {
+    throw Exception('Please log in to open this report.');
+  }
+
+  // Check that the file belongs to the logged-in user.
+  if (!storagePath.startsWith('${user.id}/')) {
+    throw Exception('You are not allowed to access this report.');
+  }
+
+  try {
+    final signedUrl = await _supabase.storage
+        .from(_bucketName)
+        .createSignedUrl(
+          storagePath,
+          _signedUrlExpirySeconds,
+        );
+
+    return signedUrl;
+  } catch (error) {
+    throw Exception('Could not generate report access link: $error');
+  }
 }
 }

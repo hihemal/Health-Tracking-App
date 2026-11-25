@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../dashboard/dashboard_screen.dart';
+import 'role_router.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -218,9 +218,8 @@ class _AuthScreenState extends State<AuthScreen> {
             snapshot.data?.session ?? supabase.auth.currentSession;
 
         if (session != null) {
-          return const DashboardScreen();
-        }
-
+  return const RoleRouter();
+}
         return _buildAuthForm();
       },
     );
