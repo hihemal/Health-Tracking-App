@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/reports/medical_report_service.dart';
+import 'report_viewer_screen.dart';
 
 class ReportHistoryScreen extends StatefulWidget {
   const ReportHistoryScreen({super.key});
@@ -11,7 +12,8 @@ class ReportHistoryScreen extends StatefulWidget {
       _ReportHistoryScreenState();
 }
 
-class _ReportHistoryScreenState extends State<ReportHistoryScreen> {
+class _ReportHistoryScreenState
+    extends State<ReportHistoryScreen> {
   final MedicalReportService _reportService =
       MedicalReportService();
 
@@ -29,27 +31,37 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen> {
     });
   }
 
+  Future<void> _openReport(
+    Map<String, dynamic> report,
+  ) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ReportViewerScreen(
+          report: report,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F8FA),
       appBar: AppBar(
-  title: const Text('Medical Reports'),
-  backgroundColor: Colors.white,
-  actions: [
-    IconButton(
-      tooltip: 'Refresh reports',
-      icon: const Icon(Icons.refresh),
-      onPressed: _refreshReports,
-    ),
-  ],
-),
-
+        title: const Text('Medical Reports'),
+        backgroundColor: Colors.white,
+        actions: [
+          IconButton(
+            tooltip: 'Refresh reports',
+            icon: const Icon(Icons.refresh),
+            onPressed: _refreshReports,
+          ),
+        ],
+      ),
       body: FutureBuilder<List<Map<String, dynamic>>>(
         future: _reportsFuture,
         builder: (context, snapshot) {
-
-          // Loading state
           if (snapshot.connectionState ==
               ConnectionState.waiting) {
             return const Center(
@@ -57,7 +69,6 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen> {
             );
           }
 
-          // Error state
           if (snapshot.hasError) {
             return Center(
               child: Column(
@@ -82,7 +93,6 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen> {
 
           final reports = snapshot.data ?? [];
 
-          // Empty state
           if (reports.isEmpty) {
             return const Center(
               child: Column(
@@ -94,17 +104,23 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen> {
                     color: Colors.grey,
                   ),
                   SizedBox(height: 12),
-                  Text('No medical reports uploaded yet.'),
+                  Text(
+                    'No medical reports uploaded yet.',
+                  ),
                 ],
               ),
             );
           }
 
-          // Report list
           return RefreshIndicator(
             onRefresh: () async {
-              _refreshReports();
-              await _reportsFuture;
+              final future = _reportService.fetchReports();
+
+              setState(() {
+                _reportsFuture = future;
+              });
+
+              await future;
             },
             child: ListView.builder(
               padding: const EdgeInsets.all(16),
@@ -121,10 +137,9 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen> {
                 final mimeType =
                     report['mime_type'] as String;
 
-                final uploadedAt =
-                    DateTime.parse(
-                      report['uploaded_at'] as String,
-                    );
+                final uploadedAt = DateTime.parse(
+                  report['uploaded_at'] as String,
+                );
 
                 final isPdf =
                     mimeType == 'application/pdf';
@@ -134,7 +149,6 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen> {
                   child: ListTile(
                     contentPadding:
                         const EdgeInsets.all(12),
-
                     leading: CircleAvatar(
                       backgroundColor:
                           Colors.teal.withValues(alpha: 0.1),
@@ -145,14 +159,12 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen> {
                         color: Colors.teal,
                       ),
                     ),
-
                     title: Text(
                       title,
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-
                     subtitle: Column(
                       crossAxisAlignment:
                           CrossAxisAlignment.start,
@@ -167,8 +179,11 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen> {
                         ),
                       ],
                     ),
-
+                    trailing: const Icon(
+                      Icons.chevron_right,
+                    ),
                     isThreeLine: true,
+                    onTap: () => _openReport(report),
                   ),
                 );
               },
