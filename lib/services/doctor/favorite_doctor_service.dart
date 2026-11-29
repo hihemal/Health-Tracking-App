@@ -43,17 +43,31 @@ class FavoriteDoctorService {
     return List<Map<String, dynamic>>.from(response);
   }
 
-
-  // Fetch all registered doctors for the doctor directory.
+       
+  // Fetch all registered doctors with their professional information.
   Future<List<Map<String, dynamic>>> fetchDoctors() async {
     final response = await _supabase
         .from('profiles')
-        .select('id, full_name, role')
+        .select('''
+          id,
+          full_name,
+          role,
+          doctor_profiles (
+            specialty,
+            qualifications,
+            hospital_clinic,
+            consultation_fee,
+            location,
+            availability
+          )
+        ''')
         .eq('role', 'doctor')
         .order('full_name');
 
     return List<Map<String, dynamic>>.from(response);
   }
+
+
 
 
   // Remove a doctor from the patient's favourites.
