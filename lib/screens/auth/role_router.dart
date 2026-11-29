@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../dashboard/dashboard_screen.dart';
-import '../doctor/doctor_dashboard_screen.dart';
+import '../doctors/doctor_dashboard_screen.dart';
 import '../researcher/researcher_dashboard_screen.dart';
 
 class RoleRouter extends StatefulWidget {
@@ -119,3 +119,4 @@ class _RoleRouterState extends State<RoleRouter> {
     );
   }
 }
+

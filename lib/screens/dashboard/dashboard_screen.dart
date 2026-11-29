@@ -1,3 +1,4 @@
+import '../doctors/favorite_doctors_screen.dart';
 import '../reports/report_history_screen.dart';
 import '../reports/report_upload_screen.dart';
 import '../analytics/health_analytics_screen.dart';
@@ -163,7 +164,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
 
             const SizedBox(height: 24),
+            // Favourite Doctors
+Card(
+  child: ListTile(
+    leading: const CircleAvatar(
+      child: Icon(Icons.favorite, color: Colors.red),
+    ),
+    title: const Text(
+      'Favourite Doctors',
+      style: TextStyle(fontWeight: FontWeight.bold),
+    ),
+    subtitle: const Text(
+      'View your saved doctors',
+    ),
+    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+    onTap: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const FavoriteDoctorsScreen(),
+        ),
+      );
+    },
+  ),
+),
 
+const SizedBox(height: 24),
             // Health Overview
             const Text(
               'Health Overview',
