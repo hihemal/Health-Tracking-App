@@ -21,6 +21,9 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _isRegister = false;
   bool _loading = false;
 
+  // Default registration role.
+  String _selectedRole = 'patient';
+
   final supabase = Supabase.instance.client;
 
   @override
@@ -43,6 +46,7 @@ class _AuthScreenState extends State<AuthScreen> {
           password: _passwordController.text,
           data: {
             'full_name': _nameController.text.trim(),
+            'role': _selectedRole,
           },
         );
 
@@ -68,8 +72,6 @@ class _AuthScreenState extends State<AuthScreen> {
           email: _emailController.text.trim(),
           password: _passwordController.text,
         );
-
-        // Supabase auth stream will open the dashboard automatically.
       }
     } on AuthException catch (error) {
       if (!mounted) return;
@@ -85,6 +87,7 @@ class _AuthScreenState extends State<AuthScreen> {
           content: Text('Something went wrong. Please try again.'),
         ),
       );
+
       debugPrint('Authentication error: $error');
     } finally {
       if (mounted) {
@@ -112,6 +115,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   color: Colors.blue,
                 ),
                 const SizedBox(height: 16),
+
                 Text(
                   _isRegister ? 'Create Account' : 'Welcome Back',
                   style: const TextStyle(
@@ -119,6 +123,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
+
                 const SizedBox(height: 25),
 
                 if (_isRegister) ...[
@@ -136,6 +141,74 @@ class _AuthScreenState extends State<AuthScreen> {
                       return null;
                     },
                   ),
+
+                  const SizedBox(height: 16),
+
+                  // Account role selection.
+                  DropdownButtonFormField<String>(
+                    initialValue: _selectedRole,
+                    decoration: const InputDecoration(
+                      labelText: 'Register as',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.account_circle),
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'patient',
+                        child: Text('Patient'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'doctor',
+                        child: Text('Doctor'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'researcher',
+                        child: Text('Researcher'),
+                      ),
+                    ],
+                    onChanged: _loading
+                        ? null
+                        : (value) {
+                            if (value != null) {
+                              setState(() {
+                                _selectedRole = value;
+                              });
+                            }
+                          },
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  if (_selectedRole == 'doctor')
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: Colors.orange,
+                        ),
+                      ),
+                      child: const Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.info_outline,
+                            color: Colors.orange,
+                          ),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Doctor accounts require admin verification. '
+                              'Your account will remain unverified until '
+                              'your professional credentials are reviewed.',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
                   const SizedBox(height: 16),
                 ],
 
@@ -156,6 +229,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     return null;
                   },
                 ),
+
                 const SizedBox(height: 16),
 
                 TextFormField(
@@ -173,6 +247,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     return null;
                   },
                 ),
+
                 const SizedBox(height: 24),
 
                 SizedBox(
@@ -185,6 +260,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         : Text(_isRegister ? 'Register' : 'Login'),
                   ),
                 ),
+
                 const SizedBox(height: 12),
 
                 TextButton(
@@ -218,8 +294,9 @@ class _AuthScreenState extends State<AuthScreen> {
             snapshot.data?.session ?? supabase.auth.currentSession;
 
         if (session != null) {
-  return const RoleRouter();
-}
+          return const RoleRouter();
+        }
+
         return _buildAuthForm();
       },
     );
