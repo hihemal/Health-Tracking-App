@@ -1,14 +1,18 @@
-import '../doctors/favorite_doctors_screen.dart';
-import '../reports/report_history_screen.dart';
-import '../reports/report_upload_screen.dart';
-import '../analytics/health_analytics_screen.dart';
-import '../tracking/health_records_screen.dart';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../services/reports/medical_report_service.dart';
 import '../../widgets/health_card.dart';
 import '../../widgets/report_card.dart';
+
 import '../profile/profile_screen.dart';
+import '../reports/report_history_screen.dart';
+import '../reports/report_upload_screen.dart';
+import '../doctors/doctor_directory_screen.dart';
+import '../doctors/favorite_doctors_screen.dart';
+import '../analytics/health_analytics_screen.dart';
+import '../tracking/health_records_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -19,30 +23,71 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   final supabase = Supabase.instance.client;
+  final MedicalReportService _reportService = MedicalReportService();
 
   late Future<Map<String, dynamic>?> _profileFuture;
+  late Future<List<Map<String, dynamic>>> _reportsFuture;
 
   @override
   void initState() {
     super.initState();
     _profileFuture = _loadProfile();
+    _reportsFuture = _loadReports();
   }
 
-  // Fetch the logged-in user's profile from Supabase.
+  // Load the logged-in patient's profile.
   Future<Map<String, dynamic>?> _loadProfile() async {
     final user = supabase.auth.currentUser;
 
-    if (user == null) {
-      return null;
-    }
+    if (user == null) return null;
 
-    final profile = await supabase
+    return await supabase
         .from('profiles')
         .select('full_name, role')
         .eq('id', user.id)
         .maybeSingle();
+  }
 
-    return profile;
+  // Load actual reports belonging to the logged-in patient.
+  Future<List<Map<String, dynamic>>> _loadReports() {
+    return _reportService.fetchReports();
+  }
+
+  // Refresh dashboard information.
+  void _refreshDashboard() {
+    setState(() {
+      _profileFuture = _loadProfile();
+      _reportsFuture = _loadReports();
+    });
+  }
+
+  // Format report dates for display.
+  String _formatDate(dynamic dateValue) {
+    if (dateValue == null) return 'Date unavailable';
+
+    final date = DateTime.tryParse(dateValue.toString());
+
+    if (date == null) return 'Date unavailable';
+
+    const months = [
+      'January', 'February', 'March', 'April',
+      'May', 'June', 'July', 'August',
+      'September', 'October', 'November', 'December',
+    ];
+
+    return '${date.day} ${months[date.month - 1]} ${date.year}';
+  }
+
+  // Navigate to another screen.
+  Future<void> _openScreen(Widget screen) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => screen),
+    );
+
+    if (mounted) {
+      _refreshDashboard();
+    }
   }
 
   @override
@@ -50,16 +95,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F8FA),
 
-      // App Bar
       appBar: AppBar(
         backgroundColor: Colors.white,
         title: const Text(
           'Htrack26',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-
         actions: [
-          // Profile Button
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: IconButton(
@@ -68,17 +110,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: Icon(Icons.person),
               ),
               onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const ProfileScreen(),
-                  ),
-                );
+                _openScreen(const ProfileScreen());
               },
             ),
           ),
-
-          // Sign Out Button
           IconButton(
             tooltip: 'Sign Out',
             icon: const Icon(Icons.logout),
@@ -86,268 +121,340 @@ class _DashboardScreenState extends State<DashboardScreen> {
               try {
                 await supabase.auth.signOut();
               } catch (error) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Could not sign out. Please try again.',
-                      ),
+                if (!context.mounted) return;
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Could not sign out. Please try again.',
                     ),
-                  );
-                }
+                  ),
+                );
               }
             },
           ),
         ],
       ),
 
-      // Dashboard Body
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+      body: RefreshIndicator(
+        onRefresh: () async {
+          _refreshDashboard();
 
-            // Dynamic User Information
-            FutureBuilder<Map<String, dynamic>?>(
-              future: _profileFuture,
-              builder: (context, snapshot) {
-                final user = supabase.auth.currentUser;
+          try {
+            await Future.wait([
+              _profileFuture,
+              _reportsFuture,
+            ]);
+          } catch (_) {
+            // FutureBuilder displays the loading error.
+          }
+        },
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Dynamic patient information.
+              FutureBuilder<Map<String, dynamic>?>(
+                future: _profileFuture,
+                builder: (context, snapshot) {
+                  final authUser = supabase.auth.currentUser;
 
-                final metadataName =
-                    user?.userMetadata?['full_name'] as String?;
+                  final metadataName =
+                      authUser?.userMetadata?['full_name'] as String?;
 
-                final profileName =
-                    snapshot.data?['full_name'] as String?;
+                  final profileName =
+                      snapshot.data?['full_name'] as String?;
 
-                final name = profileName ??
-                    metadataName ??
-                    'Patient';
+                  final name =
+                      profileName ?? metadataName ?? 'Patient';
 
-                final role =
-                    snapshot.data?['role'] as String? ?? 'patient';
+                  final role =
+                      snapshot.data?['role'] as String? ?? 'patient';
 
-                if (snapshot.connectionState ==
-                    ConnectionState.waiting) {
-                  return const Text('Loading your profile...');
-                }
+                  if (snapshot.connectionState ==
+                      ConnectionState.waiting) {
+                    return const LinearProgressIndicator();
+                  }
 
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Hello, $name!',
-                      style: const TextStyle(
-                        fontSize: 25,
-                        fontWeight: FontWeight.bold,
+                  if (snapshot.hasError) {
+                    return const Text(
+                      'Could not load profile information.',
+                    );
+                  }
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Hello, $name!',
+                        style: const TextStyle(
+                          fontSize: 25,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-
-                    const SizedBox(height: 6),
-
-                    Text(
-                      'Role: ${role[0].toUpperCase()}${role.substring(1)}',
-                      style: const TextStyle(
-                        color: Colors.grey,
+                      const SizedBox(height: 6),
+                      Text(
+                        'Role: ${role[0].toUpperCase()}${role.substring(1)}',
+                        style: const TextStyle(color: Colors.grey),
                       ),
-                    ),
-
-                    const SizedBox(height: 6),
-
-                    const Text(
-                      'Welcome to your health dashboard.',
-                      style: TextStyle(color: Colors.grey),
-                    ),
-                  ],
-                );
-              },
-            ),
-
-            const SizedBox(height: 24),
-            // Favourite Doctors
-Card(
-  child: ListTile(
-    leading: const CircleAvatar(
-      child: Icon(Icons.favorite, color: Colors.red),
-    ),
-    title: const Text(
-      'Favourite Doctors',
-      style: TextStyle(fontWeight: FontWeight.bold),
-    ),
-    subtitle: const Text(
-      'View your saved doctors',
-    ),
-    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-    onTap: () {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const FavoriteDoctorsScreen(),
-        ),
-      );
-    },
-  ),
-),
-
-const SizedBox(height: 24),
-            // Health Overview
-            const Text(
-              'Health Overview',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Welcome to your health dashboard.',
+                        style: TextStyle(color: Colors.grey),
+                      ),
+                    ],
+                  );
+                },
               ),
-            ),
 
-            const SizedBox(height: 14),
+              const SizedBox(height: 24),
 
-            Row(
-              children: const [
-                Expanded(
-                  child: HealthCard(
-                    title: 'Reports',
-                    value: '05',
-                    icon: Icons.description,
+              // Doctor Directory.
+              Card(
+                child: ListTile(
+                  leading: const CircleAvatar(
+                    child: Icon(Icons.medical_services),
                   ),
-                ),
-
-                SizedBox(width: 12),
-
-                Expanded(
-                  child: HealthCard(
-                    title: 'Health Status',
-                    value: 'Good',
-                    icon: Icons.favorite,
+                  title: const Text(
+                    'Doctor Directory',
+                    style: TextStyle(fontWeight: FontWeight.bold),
                   ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 28),
-
-            // Recent Reports Heading
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: const [
-                Text(
-                  'Recent Reports',
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
+                  subtitle: const Text(
+                    'Find doctors and view their profiles',
                   ),
+                  trailing: const Icon(
+                    Icons.arrow_forward_ios,
+                    size: 16,
+                  ),
+                  onTap: () {
+                    _openScreen(const DoctorDirectoryScreen());
+                  },
                 ),
+              ),
 
-                Text(
-                  'View all',
-                  style: TextStyle(color: Colors.teal),
+              const SizedBox(height: 12),
+
+              // Favourite Doctors.
+              Card(
+                child: ListTile(
+                  leading: const CircleAvatar(
+                    child: Icon(Icons.favorite, color: Colors.red),
+                  ),
+                  title: const Text(
+                    'Favourite Doctors',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  subtitle: const Text('View your saved doctors'),
+                  trailing: const Icon(
+                    Icons.arrow_forward_ios,
+                    size: 16,
+                  ),
+                  onTap: () {
+                    _openScreen(const FavoriteDoctorsScreen());
+                  },
                 ),
-              ],
-            ),
+              ),
 
-            const SizedBox(height: 12),
+              const SizedBox(height: 24),
 
-            // Report List
-            const ReportCard(
-              title: 'Blood Test',
-              date: '01 November 2026',
-              icon: Icons.bloodtype,
-            ),
+              // Health Overview.
+              const Text(
+                'Health Overview',
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
 
-            const ReportCard(
-              title: 'Liver Function Test',
-              date: '28 October 2026',
-              icon: Icons.science,
-            ),
+              const SizedBox(height: 14),
 
-            const ReportCard(
-              title: 'Kidney Function Test',
-              date: '20 October 2026',
-              icon: Icons.medical_services,
-            ),
-          ],
+              FutureBuilder<List<Map<String, dynamic>>>(
+                future: _reportsFuture,
+                builder: (context, snapshot) {
+                  String reportCount = '...';
+
+                  if (snapshot.hasData) {
+                    reportCount = snapshot.data!.length.toString();
+                  } else if (snapshot.hasError) {
+                    reportCount = '--';
+                  }
+
+                  return Row(
+                    children: [
+                      Expanded(
+                        child: HealthCard(
+                          title: 'Reports',
+                          value: reportCount,
+                          icon: Icons.description,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: HealthCard(
+                          title: 'Health Status',
+                          value: 'Not assessed',
+                          icon: Icons.favorite,
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+
+              const SizedBox(height: 28),
+
+              // Recent Reports heading.
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Recent Reports',
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      _openScreen(const ReportHistoryScreen());
+                    },
+                    child: const Text('View all'),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 12),
+
+              // Actual reports from Supabase.
+              FutureBuilder<List<Map<String, dynamic>>>(
+                future: _reportsFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState ==
+                      ConnectionState.waiting) {
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(20),
+                        child: CircularProgressIndicator(),
+                      ),
+                    );
+                  }
+
+                  if (snapshot.hasError) {
+                    return const Card(
+                      child: ListTile(
+                        leading: Icon(Icons.error_outline),
+                        title: Text('Could not load reports'),
+                        subtitle: Text(
+                          'Pull down to refresh and try again.',
+                        ),
+                      ),
+                    );
+                  }
+
+                  final reports = snapshot.data ?? [];
+
+                  if (reports.isEmpty) {
+                    return const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(20),
+                        child: Center(
+                          child: Column(
+                            children: [
+                              Icon(
+                                Icons.folder_open,
+                                size: 40,
+                                color: Colors.grey,
+                              ),
+                              SizedBox(height: 10),
+                              Text(
+                                'No reports uploaded yet.',
+                                style: TextStyle(color: Colors.grey),
+                              ),
+                              Text(
+                                'Your uploaded reports will appear here.',
+                                style: TextStyle(color: Colors.grey),
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+
+                  final recentReports = reports.take(3).toList();
+
+                  return Column(
+                    children: recentReports.map((report) {
+                      final title =
+                          report['report_title']?.toString() ??
+                          'Untitled Report';
+
+                      final date = report['report_date'] ??
+                          report['uploaded_at'];
+
+                      return ReportCard(
+                        title: title,
+                        date: _formatDate(date),
+                        icon: Icons.description,
+                      );
+                    }).toList(),
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
 
-      // Upload Report Button
-floatingActionButton: FloatingActionButton.extended(
-  onPressed: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const ReportUploadScreen(),
+      // Upload Report.
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          _openScreen(const ReportUploadScreen());
+        },
+        icon: const Icon(Icons.upload_file),
+        label: const Text('Upload Report'),
       ),
-    );
-  },
-  icon: const Icon(Icons.upload_file),
-  label: const Text('Upload Report'),
-),
 
-      // Bottom Navigation Bar (currently visual only)
-      
-
-bottomNavigationBar: NavigationBar(
-  selectedIndex: 0,
-  onDestinationSelected: (index) {
-    if (index == 1) {
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (_) => const ReportHistoryScreen(),
-    ),
-  );
-}
-    if (index == 2) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const HealthRecordsScreen(),
-        ),
-      );
-    }
-
-    if (index == 3) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const HealthAnalyticsScreen(),
-        ),
-      );
-    }
-
-    if (index == 4) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const ProfileScreen(),
-        ),
-      );
-    }
-  },
-  destinations: const [
-    NavigationDestination(
-      icon: Icon(Icons.dashboard),
-      label: 'Home',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.description),
-      label: 'Reports',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.add_chart),
-      label: 'Tracking',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.analytics),
-      label: 'Analytics',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.person),
-      label: 'Profile',
-    ),
-  ],
-),
-
-
+      // Existing bottom navigation.
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: 0,
+        onDestinationSelected: (index) {
+          if (index == 1) {
+            _openScreen(const ReportHistoryScreen());
+          } else if (index == 2) {
+            _openScreen(const HealthRecordsScreen());
+          } else if (index == 3) {
+            _openScreen(const HealthAnalyticsScreen());
+          } else if (index == 4) {
+            _openScreen(const ProfileScreen());
+          }
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.dashboard),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.description),
+            label: 'Reports',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.add_chart),
+            label: 'Tracking',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.analytics),
+            label: 'Analytics',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person),
+            label: 'Profile',
+          ),
+        ],
+      ),
     );
   }
 }
