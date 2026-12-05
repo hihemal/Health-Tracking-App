@@ -1,4 +1,4 @@
-
+import '../education/health_education_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -256,7 +256,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   },
                 ),
               ),
+const SizedBox(height: 12),
 
+// Health Education Library.
+Card(
+  child: ListTile(
+    leading: const CircleAvatar(
+      child: Icon(
+        Icons.menu_book,
+        color: Colors.teal,
+      ),
+    ),
+    title: const Text(
+      'Health Education',
+      style: TextStyle(fontWeight: FontWeight.bold),
+    ),
+    subtitle: const Text(
+      'Learn about health, nutrition, diabetes and more',
+    ),
+    trailing: const Icon(
+      Icons.arrow_forward_ios,
+      size: 16,
+    ),
+    onTap: () {
+      _openScreen(const HealthEducationScreen());
+    },
+  ),
+),
               const SizedBox(height: 24),
 
               // Health Overview.
