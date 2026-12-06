@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/doctor/appointment_service.dart';
+import '../../services/doctor/patient_access_service.dart';
 
 class DoctorAppointmentRequestsScreen extends StatefulWidget {
   const DoctorAppointmentRequestsScreen({super.key});
@@ -13,6 +14,7 @@ class DoctorAppointmentRequestsScreen extends StatefulWidget {
 class _DoctorAppointmentRequestsScreenState
     extends State<DoctorAppointmentRequestsScreen> {
   final AppointmentService _appointmentService = AppointmentService();
+  final PatientAccessService _accessService = PatientAccessService();
 
   late Future<List<Map<String, dynamic>>> _appointmentsFuture;
 
@@ -68,6 +70,26 @@ class _DoctorAppointmentRequestsScreenState
     }
   }
 
+  Future<void> _requestMedicalRecordsAccess(String patientId) async {
+    try {
+      await _accessService.requestPatientAccess(patientId);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Medical records access request sent to patient.'),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not send access request: $error')),
+      );
+    }
+  }
+
   String _formatDateTime(String? value) {
     if (value == null) return 'Date not available';
 
@@ -102,6 +124,7 @@ class _DoctorAppointmentRequestsScreenState
     final patientName = patient?['full_name'] ?? 'Unknown Patient';
     final status = appointment['status'] as String? ?? 'pending';
     final appointmentId = appointment['id'] as String;
+    final patientId = appointment['patient_id'] as String;
 
     final reason = appointment['reason'] as String?;
 
@@ -204,6 +227,15 @@ class _DoctorAppointmentRequestsScreenState
                 ],
               ),
             ],
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => _requestMedicalRecordsAccess(patientId),
+                icon: const Icon(Icons.lock_open),
+                label: const Text('Request Medical Records Access'),
+              ),
+            ),
           ],
         ),
       ),

@@ -13,6 +13,7 @@ import '../reports/report_upload_screen.dart';
 import '../doctors/doctor_directory_screen.dart';
 import '../doctors/favorite_doctors_screen.dart';
 import '../doctors/patient_appointments_screen.dart';
+import '../doctors/patient_access_requests_screen.dart';
 import '../analytics/health_analytics_screen.dart';
 import '../tracking/health_records_screen.dart';
 
@@ -267,6 +268,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
 
               const SizedBox(height: 12),
+              // Medical Records Access.
+              Card(
+                child: ListTile(
+                  leading: const CircleAvatar(
+                    child: Icon(Icons.security, color: Colors.teal),
+                  ),
+                  title: const Text(
+                    'Medical Records Access',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  subtitle: const Text(
+                    'Manage doctors requesting access to your medical reports',
+                  ),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: () {
+                    _openScreen(const PatientAccessRequestsScreen());
+                  },
+                ),
+              ),
 
               // Health Education Library.
               Card(
