@@ -3,12 +3,14 @@ import '../reports/report_history_screen.dart';
 import '../reports/report_upload_screen.dart';
 import '../analytics/health_analytics_screen.dart';
 import '../tracking/health_records_screen.dart';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../widgets/health_card.dart';
 import '../../widgets/report_card.dart';
 import '../profile/profile_screen.dart';
+import '../education/health_education_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -64,9 +66,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             padding: const EdgeInsets.only(right: 8),
             child: IconButton(
               tooltip: 'My Profile',
-              icon: const CircleAvatar(
-                child: Icon(Icons.person),
-              ),
+              icon: const CircleAvatar(child: Icon(Icons.person)),
               onPressed: () {
                 Navigator.push(
                   context,
@@ -89,9 +89,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text(
-                        'Could not sign out. Please try again.',
-                      ),
+                      content: Text('Could not sign out. Please try again.'),
                     ),
                   );
                 }
@@ -107,7 +105,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             // Dynamic User Information
             FutureBuilder<Map<String, dynamic>?>(
               future: _profileFuture,
@@ -117,18 +114,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 final metadataName =
                     user?.userMetadata?['full_name'] as String?;
 
-                final profileName =
-                    snapshot.data?['full_name'] as String?;
+                final profileName = snapshot.data?['full_name'] as String?;
 
-                final name = profileName ??
-                    metadataName ??
-                    'Patient';
+                final name = profileName ?? metadataName ?? 'Patient';
 
-                final role =
-                    snapshot.data?['role'] as String? ?? 'patient';
+                final role = snapshot.data?['role'] as String? ?? 'patient';
 
-                if (snapshot.connectionState ==
-                    ConnectionState.waiting) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Text('Loading your profile...');
                 }
 
@@ -147,9 +139,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                     Text(
                       'Role: ${role[0].toUpperCase()}${role.substring(1)}',
-                      style: const TextStyle(
-                        color: Colors.grey,
-                      ),
+                      style: const TextStyle(color: Colors.grey),
                     ),
 
                     const SizedBox(height: 6),
@@ -165,38 +155,61 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
             const SizedBox(height: 24),
             // Favourite Doctors
-Card(
-  child: ListTile(
-    leading: const CircleAvatar(
-      child: Icon(Icons.favorite, color: Colors.red),
-    ),
-    title: const Text(
-      'Favourite Doctors',
-      style: TextStyle(fontWeight: FontWeight.bold),
-    ),
-    subtitle: const Text(
-      'View your saved doctors',
-    ),
-    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-    onTap: () {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const FavoriteDoctorsScreen(),
-        ),
-      );
-    },
-  ),
-),
+            Card(
+              child: ListTile(
+                leading: const CircleAvatar(
+                  child: Icon(Icons.favorite, color: Colors.red),
+                ),
+                title: const Text(
+                  'Favourite Doctors',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: const Text('View your saved doctors'),
+                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const FavoriteDoctorsScreen(),
+                    ),
+                  );
+                },
+              ),
+            ),
 
-const SizedBox(height: 24),
+            const SizedBox(height: 16),
+
+            // Health Education
+            Card(
+              child: ListTile(
+                leading: const CircleAvatar(
+                  child: Icon(Icons.menu_book, color: Colors.teal),
+                ),
+                title: const Text(
+                  'Health Education',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: const Text(
+                  'Explore articles and learn about your health',
+                ),
+                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const HealthEducationScreen(),
+                    ),
+                  );
+                },
+              ),
+            ),
+
+            const SizedBox(height: 24),
+
             // Health Overview
             const Text(
               'Health Overview',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
             ),
 
             const SizedBox(height: 14),
@@ -231,16 +244,10 @@ const SizedBox(height: 24),
               children: const [
                 Text(
                   'Recent Reports',
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
                 ),
 
-                Text(
-                  'View all',
-                  style: TextStyle(color: Colors.teal),
-                ),
+                Text('View all', style: TextStyle(color: Colors.teal)),
               ],
             ),
 
@@ -269,85 +276,62 @@ const SizedBox(height: 24),
       ),
 
       // Upload Report Button
-floatingActionButton: FloatingActionButton.extended(
-  onPressed: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const ReportUploadScreen(),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const ReportUploadScreen()),
+          );
+        },
+        icon: const Icon(Icons.upload_file),
+        label: const Text('Upload Report'),
       ),
-    );
-  },
-  icon: const Icon(Icons.upload_file),
-  label: const Text('Upload Report'),
-),
 
       // Bottom Navigation Bar (currently visual only)
-      
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: 0,
+        onDestinationSelected: (index) {
+          if (index == 1) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ReportHistoryScreen()),
+            );
+          }
+          if (index == 2) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const HealthRecordsScreen()),
+            );
+          }
 
-bottomNavigationBar: NavigationBar(
-  selectedIndex: 0,
-  onDestinationSelected: (index) {
-    if (index == 1) {
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (_) => const ReportHistoryScreen(),
-    ),
-  );
-}
-    if (index == 2) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const HealthRecordsScreen(),
-        ),
-      );
-    }
+          if (index == 3) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const HealthAnalyticsScreen()),
+            );
+          }
 
-    if (index == 3) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const HealthAnalyticsScreen(),
-        ),
-      );
-    }
-
-    if (index == 4) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const ProfileScreen(),
-        ),
-      );
-    }
-  },
-  destinations: const [
-    NavigationDestination(
-      icon: Icon(Icons.dashboard),
-      label: 'Home',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.description),
-      label: 'Reports',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.add_chart),
-      label: 'Tracking',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.analytics),
-      label: 'Analytics',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.person),
-      label: 'Profile',
-    ),
-  ],
-),
-
-
+          if (index == 4) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ProfileScreen()),
+            );
+          }
+        },
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.dashboard), label: 'Home'),
+          NavigationDestination(
+            icon: Icon(Icons.description),
+            label: 'Reports',
+          ),
+          NavigationDestination(icon: Icon(Icons.add_chart), label: 'Tracking'),
+          NavigationDestination(
+            icon: Icon(Icons.analytics),
+            label: 'Analytics',
+          ),
+          NavigationDestination(icon: Icon(Icons.person), label: 'Profile'),
+        ],
+      ),
     );
   }
 }
