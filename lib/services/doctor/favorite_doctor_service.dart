@@ -1,4 +1,3 @@
-
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class FavoriteDoctorService {
@@ -43,32 +42,13 @@ class FavoriteDoctorService {
     return List<Map<String, dynamic>>.from(response);
   }
 
-       
   // Fetch all registered doctors with their professional information.
+  // Fetch only verified doctors with their professional information.
   Future<List<Map<String, dynamic>>> fetchDoctors() async {
-    final response = await _supabase
-        .from('profiles')
-        .select('''
-          id,
-          full_name,
-          role,
-          doctor_profiles (
-            specialty,
-            qualifications,
-            hospital_clinic,
-            consultation_fee,
-            location,
-            availability
-          )
-        ''')
-        .eq('role', 'doctor')
-        .order('full_name');
+    final response = await _supabase.rpc('get_verified_doctors');
 
     return List<Map<String, dynamic>>.from(response);
   }
-
-
-
 
   // Remove a doctor from the patient's favourites.
   Future<void> removeFavoriteDoctor(String doctorId) async {

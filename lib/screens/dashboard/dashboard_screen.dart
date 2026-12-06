@@ -1,4 +1,5 @@
 import '../education/health_education_screen.dart';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -11,6 +12,7 @@ import '../reports/report_history_screen.dart';
 import '../reports/report_upload_screen.dart';
 import '../doctors/doctor_directory_screen.dart';
 import '../doctors/favorite_doctors_screen.dart';
+import '../doctors/patient_appointments_screen.dart';
 import '../analytics/health_analytics_screen.dart';
 import '../tracking/health_records_screen.dart';
 
@@ -70,9 +72,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (date == null) return 'Date unavailable';
 
     const months = [
-      'January', 'February', 'March', 'April',
-      'May', 'June', 'July', 'August',
-      'September', 'October', 'November', 'December',
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
 
     return '${date.day} ${months[date.month - 1]} ${date.year}';
@@ -80,10 +91,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   // Navigate to another screen.
   Future<void> _openScreen(Widget screen) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => screen),
-    );
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
 
     if (mounted) {
       _refreshDashboard();
@@ -106,9 +114,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             padding: const EdgeInsets.only(right: 8),
             child: IconButton(
               tooltip: 'My Profile',
-              icon: const CircleAvatar(
-                child: Icon(Icons.person),
-              ),
+              icon: const CircleAvatar(child: Icon(Icons.person)),
               onPressed: () {
                 _openScreen(const ProfileScreen());
               },
@@ -125,9 +131,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text(
-                      'Could not sign out. Please try again.',
-                    ),
+                    content: Text('Could not sign out. Please try again.'),
                   ),
                 );
               }
@@ -141,10 +145,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           _refreshDashboard();
 
           try {
-            await Future.wait([
-              _profileFuture,
-              _reportsFuture,
-            ]);
+            await Future.wait([_profileFuture, _reportsFuture]);
           } catch (_) {
             // FutureBuilder displays the loading error.
           }
@@ -164,24 +165,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   final metadataName =
                       authUser?.userMetadata?['full_name'] as String?;
 
-                  final profileName =
-                      snapshot.data?['full_name'] as String?;
+                  final profileName = snapshot.data?['full_name'] as String?;
 
-                  final name =
-                      profileName ?? metadataName ?? 'Patient';
+                  final name = profileName ?? metadataName ?? 'Patient';
 
-                  final role =
-                      snapshot.data?['role'] as String? ?? 'patient';
+                  final role = snapshot.data?['role'] as String? ?? 'patient';
 
-                  if (snapshot.connectionState ==
-                      ConnectionState.waiting) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
                     return const LinearProgressIndicator();
                   }
 
                   if (snapshot.hasError) {
-                    return const Text(
-                      'Could not load profile information.',
-                    );
+                    return const Text('Could not load profile information.');
                   }
 
                   return Column(
@@ -221,13 +216,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     'Doctor Directory',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
-                  subtitle: const Text(
-                    'Find doctors and view their profiles',
-                  ),
-                  trailing: const Icon(
-                    Icons.arrow_forward_ios,
-                    size: 16,
-                  ),
+                  subtitle: const Text('Find doctors and view their profiles'),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                   onTap: () {
                     _openScreen(const DoctorDirectoryScreen());
                   },
@@ -247,51 +237,62 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                   subtitle: const Text('View your saved doctors'),
-                  trailing: const Icon(
-                    Icons.arrow_forward_ios,
-                    size: 16,
-                  ),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                   onTap: () {
                     _openScreen(const FavoriteDoctorsScreen());
                   },
                 ),
               ),
-const SizedBox(height: 12),
 
-// Health Education Library.
-Card(
-  child: ListTile(
-    leading: const CircleAvatar(
-      child: Icon(
-        Icons.menu_book,
-        color: Colors.teal,
-      ),
-    ),
-    title: const Text(
-      'Health Education',
-      style: TextStyle(fontWeight: FontWeight.bold),
-    ),
-    subtitle: const Text(
-      'Learn about health, nutrition, diabetes and more',
-    ),
-    trailing: const Icon(
-      Icons.arrow_forward_ios,
-      size: 16,
-    ),
-    onTap: () {
-      _openScreen(const HealthEducationScreen());
-    },
-  ),
-),
+              const SizedBox(height: 12),
+
+              // My Appointments.
+              Card(
+                child: ListTile(
+                  leading: const CircleAvatar(
+                    child: Icon(Icons.calendar_month, color: Colors.blue),
+                  ),
+                  title: const Text(
+                    'My Appointments',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  subtitle: const Text(
+                    'View and manage your appointment requests',
+                  ),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: () {
+                    _openScreen(const PatientAppointmentsScreen());
+                  },
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              // Health Education Library.
+              Card(
+                child: ListTile(
+                  leading: const CircleAvatar(
+                    child: Icon(Icons.menu_book, color: Colors.teal),
+                  ),
+                  title: const Text(
+                    'Health Education',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  subtitle: const Text(
+                    'Learn about health, nutrition, diabetes and more',
+                  ),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: () {
+                    _openScreen(const HealthEducationScreen());
+                  },
+                ),
+              ),
               const SizedBox(height: 24),
 
               // Health Overview.
               const Text(
                 'Health Overview',
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
               ),
 
               const SizedBox(height: 14),
@@ -337,10 +338,7 @@ Card(
                 children: [
                   const Text(
                     'Recent Reports',
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
                   ),
                   TextButton(
                     onPressed: () {
@@ -357,8 +355,7 @@ Card(
               FutureBuilder<List<Map<String, dynamic>>>(
                 future: _reportsFuture,
                 builder: (context, snapshot) {
-                  if (snapshot.connectionState ==
-                      ConnectionState.waiting) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
                     return const Center(
                       child: Padding(
                         padding: EdgeInsets.all(20),
@@ -372,9 +369,7 @@ Card(
                       child: ListTile(
                         leading: Icon(Icons.error_outline),
                         title: Text('Could not load reports'),
-                        subtitle: Text(
-                          'Pull down to refresh and try again.',
-                        ),
+                        subtitle: Text('Pull down to refresh and try again.'),
                       ),
                     );
                   }
@@ -418,8 +413,8 @@ Card(
                           report['report_title']?.toString() ??
                           'Untitled Report';
 
-                      final date = report['report_date'] ??
-                          report['uploaded_at'];
+                      final date =
+                          report['report_date'] ?? report['uploaded_at'];
 
                       return ReportCard(
                         title: title,
@@ -459,26 +454,17 @@ Card(
           }
         },
         destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.dashboard),
-            label: 'Home',
-          ),
+          NavigationDestination(icon: Icon(Icons.dashboard), label: 'Home'),
           NavigationDestination(
             icon: Icon(Icons.description),
             label: 'Reports',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.add_chart),
-            label: 'Tracking',
-          ),
+          NavigationDestination(icon: Icon(Icons.add_chart), label: 'Tracking'),
           NavigationDestination(
             icon: Icon(Icons.analytics),
             label: 'Analytics',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.person),
-            label: 'Profile',
-          ),
+          NavigationDestination(icon: Icon(Icons.person), label: 'Profile'),
         ],
       ),
     );
