@@ -1,17 +1,17 @@
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'doctor_profile_screen.dart';
+import 'doctor_appointment_requests_screen.dart';
 
 class DoctorDashboardScreen extends StatefulWidget {
   const DoctorDashboardScreen({super.key});
 
   @override
-  State<DoctorDashboardScreen> createState() =>
-      _DoctorDashboardScreenState();
+  State<DoctorDashboardScreen> createState() => _DoctorDashboardScreenState();
 }
 
-class _DoctorDashboardScreenState
-    extends State<DoctorDashboardScreen> {
+class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   final supabase = Supabase.instance.client;
 
   late Future<String?> _verificationFuture;
@@ -64,20 +64,27 @@ class _DoctorDashboardScreenState
         subtitle: Text(subtitle),
         trailing: enabled
             ? const Icon(Icons.arrow_forward_ios, size: 16)
-            : const Text(
-                'Locked',
-                style: TextStyle(color: Colors.grey),
-              ),
+            : const Text('Locked', style: TextStyle(color: Colors.grey)),
         enabled: enabled,
         onTap: enabled
             ? () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      '$featureName screen is not connected yet.',
+                if (featureName == 'Appointment Requests') {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) =>
+                          const DoctorAppointmentRequestsScreen(),
                     ),
-                  ),
-                );
+                  );
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        '$featureName screen is not connected yet.',
+                      ),
+                    ),
+                  );
+                }
               }
             : null,
       ),
@@ -89,14 +96,9 @@ class _DoctorDashboardScreenState
       return Card(
         color: Colors.green.withValues(alpha: 0.10),
         child: const ListTile(
-          leading: Icon(
-            Icons.verified,
-            color: Colors.green,
-          ),
+          leading: Icon(Icons.verified, color: Colors.green),
           title: Text('Verified Doctor'),
-          subtitle: Text(
-            'Your professional credentials have been approved.',
-          ),
+          subtitle: Text('Your professional credentials have been approved.'),
         ),
       );
     }
@@ -105,10 +107,7 @@ class _DoctorDashboardScreenState
       return Card(
         color: Colors.red.withValues(alpha: 0.10),
         child: const ListTile(
-          leading: Icon(
-            Icons.cancel_outlined,
-            color: Colors.red,
-          ),
+          leading: Icon(Icons.cancel_outlined, color: Colors.red),
           title: Text('Verification Rejected'),
           subtitle: Text(
             'Your professional credentials were not approved. '
@@ -122,10 +121,7 @@ class _DoctorDashboardScreenState
       return Card(
         color: Colors.orange.withValues(alpha: 0.10),
         child: const ListTile(
-          leading: Icon(
-            Icons.warning_amber,
-            color: Colors.orange,
-          ),
+          leading: Icon(Icons.warning_amber, color: Colors.orange),
           title: Text('Verification Record Missing'),
           subtitle: Text(
             'Your verification status could not be confirmed. '
@@ -138,10 +134,7 @@ class _DoctorDashboardScreenState
     return Card(
       color: Colors.orange.withValues(alpha: 0.10),
       child: const ListTile(
-        leading: Icon(
-          Icons.hourglass_top,
-          color: Colors.orange,
-        ),
+        leading: Icon(Icons.hourglass_top, color: Colors.orange),
         title: Text('Unverified Doctor'),
         subtitle: Text(
           'Your professional credentials are awaiting '
@@ -155,8 +148,7 @@ class _DoctorDashboardScreenState
   Widget build(BuildContext context) {
     final user = supabase.auth.currentUser;
 
-    final name =
-        user?.userMetadata?['full_name'] ?? 'Doctor';
+    final name = user?.userMetadata?['full_name'] ?? 'Doctor';
 
     return Scaffold(
       appBar: AppBar(
@@ -179,11 +171,8 @@ class _DoctorDashboardScreenState
       body: FutureBuilder<String?>(
         future: _verificationFuture,
         builder: (context, snapshot) {
-          if (snapshot.connectionState ==
-              ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
           }
 
           if (snapshot.hasError) {
@@ -244,12 +233,44 @@ class _DoctorDashboardScreenState
 
                 const SizedBox(height: 20),
 
+                // Professional Profile button
+                Card(
+                  child: ListTile(
+                    leading: const Icon(
+                      Icons.person_outline,
+                      color: Colors.blue,
+                    ),
+                    title: const Text('Professional Profile'),
+                    subtitle: const Text(
+                      'Add or update your professional information',
+                    ),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const DoctorProfileScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
                 const Text(
                   'Doctor Services',
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+                ),
+                _buildFeatureCard(
+                  icon: Icons.calendar_month,
+                  color: Colors.deepPurple,
+                  title: 'Appointment Requests',
+                  subtitle: isVerified
+                      ? 'View and respond to patient appointment requests'
+                      : 'Available after doctor verification',
+                  enabled: isVerified,
+                  featureName: 'Appointment Requests',
                 ),
 
                 const SizedBox(height: 12),
@@ -280,8 +301,7 @@ class _DoctorDashboardScreenState
                   icon: Icons.description,
                   color: Colors.orange,
                   title: 'Medical Reports',
-                  subtitle:
-                      'Unavailable until report-sharing permission is implemented',
+                  subtitle: 'Unavailable until report-sharing permission is implemented',
                   enabled: false,
                   featureName: 'Medical Reports',
                 ),
@@ -293,9 +313,7 @@ class _DoctorDashboardScreenState
                     'Your patient-related services will remain '
                     'locked until an administrator verifies your '
                     'professional credentials.',
-                    style: TextStyle(
-                      color: Colors.grey,
-                    ),
+                    style: TextStyle(color: Colors.grey),
                   ),
               ],
             ),
