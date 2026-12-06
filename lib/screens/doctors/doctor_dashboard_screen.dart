@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'doctor_profile_screen.dart';
 import 'doctor_appointment_requests_screen.dart';
+import 'doctor_patient_management_screen.dart';
 
 class DoctorDashboardScreen extends StatefulWidget {
   const DoctorDashboardScreen({super.key});
@@ -74,6 +75,15 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                     MaterialPageRoute(
                       builder: (context) =>
                           const DoctorAppointmentRequestsScreen(),
+                    ),
+                  );
+                } else if (featureName == 'Patient Management' ||
+                    featureName == 'Medical Records') {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) =>
+                          const DoctorPatientManagementScreen(),
                     ),
                   );
                 } else {
