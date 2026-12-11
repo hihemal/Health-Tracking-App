@@ -36,7 +36,8 @@ void main() {
       await tester.tap(find.text('Diabetes').first);
       await tester.pumpAndSettle();
 
-      expect(find.text('Understanding Diabetes'), findsOneWidget);
+      expect(find.text('Introduction to Diabetes'), findsOneWidget);
+      expect(find.text('Healthy Habits for Blood Sugar'), findsOneWidget);
       expect(find.text('Understanding Heart Health'), findsNothing);
     });
 
